@@ -1,0 +1,9 @@
+# Build artifacts
+Caffeine.app/
+*.o
+
+# Logs
+*.log
+
+# macOS
+.DS_Store
