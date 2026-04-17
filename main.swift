@@ -184,11 +184,7 @@ struct NotchContainer: View {
     let notchHeight: CGFloat
 
     private var animation: Animation {
-        if #available(macOS 14.0, *) {
-            return .spring(.bouncy(duration: 0.42))
-        } else {
-            return .timingCurve(0.16, 1, 0.3, 1, duration: 0.55)
-        }
+        .timingCurve(0.16, 1, 0.3, 1, duration: 0.55)
     }
 
     var body: some View {
