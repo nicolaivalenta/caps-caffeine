@@ -146,6 +146,7 @@ final class CaffeineState: ObservableObject {
 }
 
 var globalState: CaffeineState?
+var globalEventTap: CFMachPort?
 
 // MARK: - Expanded content
 
@@ -367,6 +368,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if let tap = tap {
                     DispatchQueue.main.async {
                         self?.eventTap = tap
+                        globalEventTap = tap
                         let src = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0)
                         CFRunLoopAddSource(CFRunLoopGetMain(), src, .commonModes)
                         CGEvent.tapEnable(tap: tap, enable: true)
@@ -390,9 +392,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 // MARK: - CGEventTap callback
 
 private let eventTapCallback: CGEventTapCallBack = { _, type, event, _ in
+    // If macOS disabled the tap (timeout or user input), re-enable it
+    if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
+        if let tap = globalEventTap {
+            CGEvent.tapEnable(tap: tap, enable: true)
+        }
+        return Unmanaged.passUnretained(event)
+    }
+
+    // Only inspect actual keyboard events
+    guard type == .keyDown || type == .keyUp else {
+        return Unmanaged.passUnretained(event)
+    }
+
     let code = event.getIntegerValueField(.keyboardEventKeycode)
     guard code == 178 else {  // F6 on modern MacBooks
-        return Unmanaged.passRetained(event)
+        return Unmanaged.passUnretained(event)
     }
     if type == .keyDown {
         DispatchQueue.main.async {
@@ -401,7 +416,7 @@ private let eventTapCallback: CGEventTapCallBack = { _, type, event, _ in
             }
         }
     }
-    return nil
+    return nil  // swallow F6
 }
 
 // MARK: - Entry point
